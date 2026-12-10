@@ -11,9 +11,7 @@ import portraitUrl from './assets/portrait.webp'
  */
 
 export const GLYPH_SETS = {
-  ascii: ' .:-=+*oxX#%@',
   binary: ' .·:01',
-  blocks: ' ·░▒▓█',
 } as const
 export type GlyphSet = keyof typeof GLYPH_SETS
 
@@ -252,7 +250,7 @@ export class TransmissionEngine {
     })
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.asciiMat)
     this.scene.add(this.quad)
-    this.setGlyphs('ascii')
+    this.setGlyphs('binary')
     this.photo = new THREE.TextureLoader().load(portraitUrl, (tex) => {
       const img = tex.image as HTMLImageElement
       this.sceneMat.uniforms.uPhotoSize.value.set(img.width, img.height)
