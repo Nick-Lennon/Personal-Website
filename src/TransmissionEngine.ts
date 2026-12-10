@@ -1,9 +1,10 @@
 import * as THREE from 'three'
+import portraitUrl from './assets/portrait.webp'
 
 /**
  * TransmissionEngine
- *  pass 1 — a raymarched, signed-distance-field lily (no model files) rendered into a
- *           lower-resolution target (adaptive: drops resolution if frames get slow).
+ *  pass 1 — the portrait photo, framed by scroll, swayed by drag and rippled by clicks,
+ *           rendered into a lower-resolution target (adaptive: drops resolution if frames get slow).
  *  pass 2 — the scene is re-drawn as a grid of monospace glyphs sampled from a runtime
  *           glyph atlas. A circular "decoder lens" around the pointer shows the true render
  *           with chromatic aberration; a click sends a scrambling shockwave through the grid.
@@ -22,163 +23,66 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
 
 const SCENE_FRAG = /* glsl */ `
 precision highp float;
+uniform sampler2D uPhoto;
+uniform vec2 uPhotoSize;
+uniform float uPhotoReady;
 uniform vec2 uRes;
 uniform float uTime;
 uniform float uBloom;
 uniform float uYaw;
 uniform float uPitch;
 uniform float uPulse;
-uniform int uSteps;
 varying vec2 vUv;
 
-#define PI 3.14159265
-
-vec2 rotv(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float sdEllipsoid(vec3 p, vec3 r) { float k0 = length(p / r); float k1 = length(p / (r * r)); return k0 * (k0 - 1.0) / k1; }
-float sdCapsule(vec3 p, vec3 a, vec3 b, float r) {
-  vec3 pa = p - a, ba = b - a;
-  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-  return length(pa - ba * h) - r;
-}
-float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
 
-// One ring of n tepals via polar repetition. Returns distance; 'along' = 0 at base, 1 at tip.
-float tepals(vec3 p, float n, float offs, float L, float W, float tilt, float curl, out float along, out float side) {
-  float sector = 2.0 * PI / n;
-  float a = atan(p.z, p.x) + offs;
-  float id = floor(a / sector + 0.5);
-  a -= id * sector;
-  float r = length(p.xz);
-  vec3 q = vec3(r * cos(a), p.y, r * sin(a));   // x: outward, y: up, z: across
-  float flutter = sin(uTime * 1.3 + id * 1.7) * 0.03 + uPulse * 0.12 * sin(uTime * 22.0 + id);
-  q.xy = rotv(q.xy, -(tilt + flutter));         // into petal frame
-  q.y += curl * q.x * q.x;                      // recurved tips (lily)
-
-  along = clamp(q.x / L, 0.0, 1.0);
-  side = q.z / W;
-  float thick = 0.024 * (1.0 - along * 0.45);
-  float d = sdEllipsoid(q - vec3(L * 0.52, 0.0, 0.0), vec3(L * 0.52, thick, W));
-  d /= sqrt(1.0 + pow(2.0 * curl * q.x, 2.0));            // undo the bend's stretch so marching stays exact
-  return d;
-}
-
-// .x distance, .y material (1 tepal, 2 filament, 3 anther, 4 stem/base), .z along, .w side
-vec4 map(vec3 p) {
-  p.y -= 0.15;
-  float b = uBloom;
-  float tilt = mix(1.3, 0.12, b);
-  float curl = mix(0.0, 0.75, b);
-  float al1, sd1, al2, sd2;
-  float d1 = tepals(p, 3.0, 0.0, 0.98, 0.24, tilt, curl, al1, sd1);
-  float d2 = tepals(p, 3.0, PI / 3.0, 0.92, 0.28, tilt + 0.1, curl * 0.9, al2, sd2);
-  vec4 res = d1 < d2 ? vec4(d1, 1.0, al1, sd1) : vec4(d2, 1.0, al2, sd2);
-
-  // receptacle + stem
-  float base = sdEllipsoid(p - vec3(0.0, -0.06, 0.0), vec3(0.11, 0.16, 0.11));
-  vec3 sp = p; sp.x += 0.08 * sin(sp.y * 1.2);
-  float stem = sdCapsule(sp, vec3(0.0, -0.1, 0.0), vec3(0.0, -3.2, 0.0), 0.035);
-  float bs = smin(base, stem, 0.08);
-  res.x = smin(res.x, bs, 0.07);
-  if (bs < d1 && bs < d2) res.yzw = vec3(4.0, 0.0, 0.0);
-
-  // six filaments with anthers (polar repetition)
-  float sector = PI / 3.0;
-  float a = atan(p.z, p.x) + 0.5;
-  a -= floor(a / sector + 0.5) * sector;
-  float r = length(p.xz);
-  vec3 q = vec3(r * cos(a), p.y, r * sin(a));
-  vec3 tip = vec3(mix(0.08, 0.34, b), mix(0.45, 0.58, b), 0.0);
-  float fil = sdCapsule(q, vec3(0.0), tip, 0.007);
-  float ant = sdEllipsoid(q - tip - vec3(0.0, 0.015, 0.0), vec3(0.018, 0.02, 0.055));
-  float pistil = sdCapsule(p, vec3(0.0), vec3(0.03, 0.66, 0.0), 0.01);
-  pistil = min(pistil, length(p - vec3(0.03, 0.67, 0.0)) - 0.028);
-  fil = min(fil, pistil);
-  if (fil < res.x) res = vec4(fil, 2.0, 0.0, 0.0);
-  if (ant < res.x) res = vec4(ant, 3.0, 0.0, 0.0);
-  return res;
-}
-
-vec3 calcNormal(vec3 p) {
-  const vec2 k = vec2(1.0, -1.0);
-  const float h = 0.0015;
-  return normalize(k.xyy * map(p + k.xyy * h).x + k.yyx * map(p + k.yyx * h).x +
-                   k.yxy * map(p + k.yxy * h).x + k.xxx * map(p + k.xxx * h).x);
-}
-
-float calcAO(vec3 p, vec3 n) {
-  float occ = 0.0, sca = 1.0;
-  for (int i = 0; i < 4; i++) {
-    float h = 0.02 + 0.09 * float(i);
-    occ += (h - map(p + h * n).x) * sca;
-    sca *= 0.75;
-  }
-  return clamp(1.0 - 2.2 * occ, 0.0, 1.0);
+// The portrait as straight-alpha colour, 0 outside the image
+vec4 photo(vec2 uv) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+  vec4 c = texture2D(uPhoto, uv);
+  c.a *= smoothstep(0.0, 0.08, uv.y);                       // soften the crop at the shoulders
+  return c;
 }
 
 void main() {
   vec2 frag = vUv * uRes;
-  vec2 uv = (frag - 0.5 * uRes) / uRes.y;
+  float aspect = uRes.x / uRes.y;
+  vec2 p = (frag - 0.5 * uRes) / uRes.y;                  // y spans -0.5..0.5
 
-  // orbit camera
-  float k = smoothstep(0.3, 1.2, uPitch);                 // frame the head as the camera rises
-  float dist = mix(4.1, 5.0, k);
-  vec3 target = vec3(0.0, mix(0.3, 0.12, k), 0.0);
-  vec3 ro = target + dist * vec3(cos(uPitch) * sin(uYaw), sin(uPitch), cos(uPitch) * cos(uYaw));
-  vec3 ww = normalize(target - ro);
-  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
-  vec3 vv = cross(uu, ww);
-  vec3 rd = normalize(uv.x * uu + uv.y * vv + 1.9 * ww);
+  // background: deep, faintly lit (same as the original lily scene)
+  vec3 col = vec3(0.012, 0.014, 0.011) + 0.03 * vec3(0.8, 0.9, 0.6) * (1.0 - length(p));
 
-  // background: deep, faintly lit
-  vec3 col = vec3(0.012, 0.014, 0.011) + 0.03 * vec3(0.8, 0.9, 0.6) * (1.0 - length(uv));
+  // scroll "camera lift" (pitch) pulls back from a close crop on the face to the whole portrait
+  float k = smoothstep(0.28, 1.18, uPitch);
+  float ia = uPhotoSize.x / uPhotoSize.y;
+  float zoom = mix(1.0, 0.92, k) * (1.0 + 0.006 * sin(uTime * 0.8));
+  float hgt = min(zoom, 0.94 * aspect / ia * mix(1.25, 1.0, k));
+  vec2 focus = mix(vec2(0.57, 0.54), vec2(0.5, 0.5), k);   // image point held at screen centre
 
-  float t = 0.5;
-  vec4 hit = vec4(-1.0);
-  for (int i = 0; i < 110; i++) {
-    if (i >= uSteps) break;
-    vec4 h = map(ro + rd * t);
-    if (h.x < 0.0012 * t) { hit = vec4(t, h.yzw); break; }
-    t += h.x * 0.75;
-    if (t > 7.5) break;
-  }
+  // drag (yaw) becomes a gentle sideways sway with a slight lean
+  float sway = sin(uYaw);
+  p.x -= sway * 0.03;
+  float lean = sway * 0.025;
+  p = vec2(cos(lean) * p.x - sin(lean) * p.y, sin(lean) * p.x + cos(lean) * p.y);
 
-  if (hit.x > 0.0) {
-    vec3 p = ro + rd * hit.x;
-    vec3 n = calcNormal(p);
-    float ao = calcAO(p, n);
-    vec3 l1 = normalize(vec3(0.6, 0.9, 0.5));
-    vec3 l2 = normalize(vec3(-0.7, 0.3, -0.6));
-    float dif = clamp(dot(n, l1), 0.0, 1.0);
-    float back = clamp(dot(-n, l1), 0.0, 1.0);           // light through thin petals
-    float rim = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 3.0);
-    float spec = pow(clamp(dot(reflect(rd, n), l1), 0.0, 1.0), 24.0);
+  // click pulse: a ripple through the picture
+  float r = length(p);
+  p += (p / max(r, 1e-3)) * sin(r * 38.0 - uTime * 18.0) * 0.006 * uPulse;
 
-    vec3 alb;
-    if (hit.y < 1.5) {
-      // ivory tepal, green throat, freckles near the base
-      alb = mix(vec3(0.62, 0.72, 0.32), vec3(0.93, 0.91, 0.84), smoothstep(0.05, 0.4, hit.z));
-      float fr = step(0.86, hash21(floor(vec2(hit.z * 60.0, hit.w * 18.0))));
-      alb = mix(alb, vec3(0.45, 0.12, 0.1), fr * smoothstep(0.55, 0.2, hit.z) * smoothstep(0.08, 0.2, hit.z) * 0.8);
-      alb *= 0.9 + 0.1 * smoothstep(0.0, 0.25, abs(hit.w));          // midrib
-    } else if (hit.y < 2.5) {
-      alb = vec3(0.78, 0.8, 0.62);
-    } else if (hit.y < 3.5) {
-      alb = vec3(0.62, 0.24, 0.08);
-    } else {
-      alb = vec3(0.22, 0.34, 0.12);
-    }
-    vec3 lin = vec3(0.0);
-    lin += 1.35 * dif * vec3(1.0, 0.95, 0.85);
-    lin += 0.55 * back * vec3(0.95, 0.9, 0.6) * (hit.y < 1.5 ? 1.0 : 0.2);
-    lin += 0.25 * clamp(dot(n, l2), 0.0, 1.0) * vec3(0.55, 0.7, 1.0);
-    lin += 0.12 * vec3(0.7, 0.8, 0.6);
-    col = alb * lin * (0.35 + 0.65 * ao);
-    col += spec * 0.25 * vec3(1.0, 0.98, 0.9);
-    col += rim * vec3(0.84, 0.94, 0.42) * 0.35;                    // lime pearl rim
-  }
+  vec2 uv = p / vec2(hgt * ia, hgt) + focus;
+  vec4 img = photo(uv) * uPhotoReady;
 
-  col = pow(col, vec3(0.4545));
+  // lime rim along the silhouette, like the lily's pearl rim
+  vec2 px = 2.5 / uPhotoSize;
+  float aMin = min(min(photo(uv + vec2(px.x, 0.0)).a, photo(uv - vec2(px.x, 0.0)).a),
+                   min(photo(uv + vec2(0.0, px.y)).a, photo(uv - vec2(0.0, px.y)).a)) * uPhotoReady;
+  float rim = clamp(img.a - aMin, 0.0, 1.0);
+
+  // bloom reads as exposure: the signal starts faint and comes up as you scroll
+  vec3 tone = clamp((img.rgb - 0.42) * mix(1.4, 1.05, uBloom) + 0.42, 0.0, 1.0) * mix(0.78, 1.04, uBloom);
+  col = mix(col, tone, img.a);
+  col += rim * vec3(0.84, 0.94, 0.42) * 0.55;
+
   col += (hash21(frag + fract(uTime)) - 0.5) * 0.015;
   gl_FragColor = vec4(col, 1.0);
 }`
@@ -267,6 +171,7 @@ export class TransmissionEngine {
   private sceneMat: THREE.ShaderMaterial
   private asciiMat: THREE.ShaderMaterial
   private atlas: THREE.CanvasTexture | null = null
+  private photo: THREE.Texture
   private raf = 0
   private running = false
   private start = performance.now()
@@ -275,8 +180,8 @@ export class TransmissionEngine {
   private dpr = 1
   private w = 1
   private h = 1
-  private scale = 0.6 // raymarch resolution relative to CSS pixels
-  private maxScale = 0.75
+  private scale = 0.75 // scene resolution relative to CSS pixels
+  private maxScale = 1
   private staticMode = false
   private dirty = true
   private font: string
@@ -294,7 +199,7 @@ export class TransmissionEngine {
   private ring = { r: 0, amp: 0 }
   private pulse = 0
   private autoYaw = 0
-  stats: EngineStats = { fps: 60, scale: 0.6, cell: 16 }
+  stats: EngineStats = { fps: 60, scale: 0.75, cell: 16 }
 
   constructor(private canvas: HTMLCanvasElement, opts: { font: string }) {
     this.font = opts.font
@@ -315,7 +220,9 @@ export class TransmissionEngine {
         uYaw: { value: 0 },
         uPitch: { value: 0.3 },
         uPulse: { value: 0 },
-        uSteps: { value: 96 },
+        uPhoto: { value: null },
+        uPhotoSize: { value: new THREE.Vector2(1, 1) },
+        uPhotoReady: { value: 0 },
       },
       depthTest: false,
       depthWrite: false,
@@ -346,6 +253,15 @@ export class TransmissionEngine {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.asciiMat)
     this.scene.add(this.quad)
     this.setGlyphs('ascii')
+    this.photo = new THREE.TextureLoader().load(portraitUrl, (tex) => {
+      const img = tex.image as HTMLImageElement
+      this.sceneMat.uniforms.uPhotoSize.value.set(img.width, img.height)
+      this.sceneMat.uniforms.uPhotoReady.value = 1
+      this.dirty = true
+    })
+    this.photo.minFilter = THREE.LinearMipmapLinearFilter
+    this.photo.magFilter = THREE.LinearFilter
+    this.sceneMat.uniforms.uPhoto.value = this.photo
   }
 
   /** Build the glyph atlas: one row of cells, white glyphs on black. */
@@ -378,7 +294,7 @@ export class TransmissionEngine {
     this.w = Math.max(1, w)
     this.h = Math.max(1, h)
     this.dpr = Math.min(window.devicePixelRatio || 1, 2)
-    this.maxScale = w < 700 ? 0.55 : 0.75
+    this.maxScale = w < 700 ? 0.75 : 1
     this.scale = Math.min(this.scale, this.maxScale)
     this.renderer.setPixelRatio(this.dpr)
     this.renderer.setSize(this.w, this.h, false)
@@ -443,8 +359,8 @@ export class TransmissionEngine {
       this.frameTimes.length = 0
       this.stats.fps = Math.round(1 / Math.max(avg, 1e-3))
       if (!this.staticMode) {
-        if (avg > 0.021 && this.scale > 0.34) {
-          this.scale = Math.max(0.34, this.scale - 0.08)
+        if (avg > 0.021 && this.scale > 0.5) {
+          this.scale = Math.max(0.5, this.scale - 0.08)
           this.sizeSceneTarget()
         } else if (avg < 0.0135 && this.scale < this.maxScale) {
           this.scale = Math.min(this.maxScale, this.scale + 0.04)
@@ -470,7 +386,6 @@ export class TransmissionEngine {
     s.uYaw.value = this.state.yaw + this.autoYaw
     s.uPitch.value = this.state.pitch
     s.uPulse.value = this.pulse
-    s.uSteps.value = this.scale < 0.45 ? 70 : 96
 
     const d = this.dpr
     const decode = this.state.decode
@@ -527,6 +442,7 @@ export class TransmissionEngine {
     this.sceneMat.dispose()
     this.asciiMat.dispose()
     this.atlas?.dispose()
+    this.photo.dispose()
     this.quad.geometry.dispose()
     this.renderer.dispose()
   }
