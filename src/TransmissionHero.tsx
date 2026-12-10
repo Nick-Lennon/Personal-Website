@@ -279,7 +279,7 @@ export default function TransmissionHero() {
 
   return (
     <main className="tx-root" data-status={status}>
-      <section ref={trackRef} className="tx-track" aria-label="Transmission — a lily rendered as live text">
+      <section ref={trackRef} className="tx-track" aria-label="Transmission — a portrait rendered as live text">
         <div ref={stageRef} className="tx-stage">
           <canvas ref={canvasRef} className="tx-canvas" aria-hidden="true" />
 
@@ -300,12 +300,12 @@ export default function TransmissionHero() {
 
           <div className="tx-aside">
             <p className="tx-aside__in">
-              A lily, grown from mathematics and rendered as text, live, sixty times a second.{' '}
+              A portrait, rendered as text, live, sixty times a second.{' '}
               {status === 'failed'
                 ? 'This browser can’t run WebGL, so the signal is off air.'
                 : isTouch
-                  ? 'Touch and hold to decode. Drag to turn it. Tap to pulse.'
-                  : 'Move to decode. Drag to turn it. Click to pulse.'}
+                  ? 'Touch and hold to decode. Drag to sway it. Tap to pulse.'
+                  : 'Move to decode. Drag to sway it. Click to pulse.'}
             </p>
           </div>
 
@@ -332,7 +332,7 @@ export default function TransmissionHero() {
           <div className="tx-final">
             <p className="tx-final__kicker">Signal decoded · 100%</p>
             <h2 className="tx-final__title">Decoded.</h2>
-            <p className="tx-final__body">What you saw as text was always a flower.</p>
+            <p className="tx-final__body">What you saw as text was always a portrait.</p>
             <button type="button" className="tx-final__btn" onClick={replay}>
               Replay transmission <span aria-hidden="true">↑</span>
             </button>
