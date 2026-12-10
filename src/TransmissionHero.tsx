@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { GLYPH_SETS, TransmissionEngine, type GlyphSet } from './TransmissionEngine'
+import { TransmissionEngine } from './TransmissionEngine'
+import FeaturedProjects from './FeaturedProjects'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const MONO = '"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace'
-const SETS = Object.keys(GLYPH_SETS) as GlyphSet[]
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)))
@@ -40,8 +40,6 @@ export default function TransmissionHero() {
   const reduced = usePrefersReducedMotion()
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
-  const [glyphs, setGlyphs] = useState<GlyphSet>('ascii')
-  const [isTouch] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
 
   /* ------------------------------------------------------------ engine */
   useEffect(() => {
@@ -98,10 +96,6 @@ export default function TransmissionHero() {
     engineRef.current?.setStatic(reduced)
   }, [reduced, status])
 
-  useEffect(() => {
-    engineRef.current?.setGlyphs(glyphs)
-  }, [glyphs, status])
-
   /* ---------------------------------------------- pointer: lens, drag, pulse */
   useEffect(() => {
     const stage = stageRef.current
@@ -110,7 +104,7 @@ export default function TransmissionHero() {
       const r = stage.getBoundingClientRect()
       return { x: e.clientX - r.left, y: e.clientY - r.top }
     }
-    const isUi = (e: PointerEvent) => !!(e.target as HTMLElement).closest('button, a')
+    const isUi = (e: PointerEvent) => !!(e.target as HTMLElement).closest('button, a, .tx-bio, .tx-resume')
     let down: { x: number; y: number; moved: number } | null = null
 
     const move = (e: PointerEvent) => {
@@ -183,8 +177,7 @@ export default function TransmissionHero() {
       if (!reduced) {
         gsap.timeline({ defaults: { ease: 'expo.out' }, delay: 0.3 })
           .from('.tx-top > *', { opacity: 0, y: -8, duration: 1, stagger: 0.08 })
-          .from('.tx-head .li', { yPercent: 110, duration: 1.6, stagger: 0.1 }, 0.2)
-          .from('.tx-aside__in, .tx-dock button, .tx-hint__in', { opacity: 0, duration: 1.2, stagger: 0.08 }, 0.7)
+          .from('.tx-hint__in', { opacity: 0, duration: 1.2 }, 0.7)
       }
 
       const story = { p: 0 }
@@ -200,11 +193,14 @@ export default function TransmissionHero() {
         })
       }
       const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
-      tl.to(story, { p: 1, duration: 1, onUpdate: () => apply(story.p) }, 0)
+      tl.to(story, { p: 1, duration: 0.8, onUpdate: () => apply(story.p) }, 0)
         .to('.tx-hint', { opacity: 0, duration: 0.05 }, 0)
-        .to('.tx-head, .tx-aside', { opacity: 0, y: -24, duration: 0.1, stagger: 0.02 }, 0.2)
-        .to('.tx-log, .tx-dock', { opacity: 0, duration: 0.08 }, 0.8)
-        .fromTo('.tx-final', { opacity: 0, y: 30, pointerEvents: 'none' }, { opacity: 1, y: 0, pointerEvents: 'auto', duration: 0.07 }, 0.92)
+        .fromTo('.tx-bio', { opacity: 0, y: 40, pointerEvents: 'none' }, { opacity: 1, y: 0, pointerEvents: 'auto', duration: 0.08 }, 0.11)
+        .to('.tx-log', { opacity: 0, duration: 0.06 }, 0.48)
+        .fromTo('.tx-resume', { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.72)
+        .to({}, { duration: 0.2 }, 0.8) // hold on the decoded portrait and resume before the projects section
+      // on narrow screens the bio and the resume sidebar would stack on top of each other
+      if (window.innerWidth < 700) tl.to('.tx-bio', { opacity: 0, y: -24, pointerEvents: 'none', duration: 0.05 }, 0.66)
 
       stRef.current = ScrollTrigger.create({
         trigger: track,
@@ -217,7 +213,7 @@ export default function TransmissionHero() {
           // discrete states only: signal → bloom → decoded
           const p = self.progress > 0.8 ? 1 : self.progress > 0.35 ? 0.6 : 0
           tl.progress(p)
-          apply(p)
+          apply(Math.min(1, p / 0.8)) // the story runs over the first 80% of the timeline
         },
       })
       apply(0)
@@ -270,22 +266,35 @@ export default function TransmissionHero() {
     return () => clearInterval(id)
   }, [status, reduced])
 
+  const scrollToY = (top: number) => {
+    if (lenisRef.current) lenisRef.current.scrollTo(top, { duration: 2 })
+    else window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+  }
   const replay = () => {
     const st = stRef.current
-    if (!st) return
-    if (lenisRef.current) lenisRef.current.scrollTo(st.start, { duration: 2 })
-    else window.scrollTo({ top: st.start, behavior: reduced ? 'auto' : 'smooth' })
+    if (st) scrollToY(st.start)
+  }
+  const toProjects = () => {
+    const el = document.getElementById('projects')
+    if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY)
   }
 
   return (
     <main className="tx-root" data-status={status}>
-      <section ref={trackRef} className="tx-track" aria-label="Transmission — a portrait rendered as live text">
+      <section ref={trackRef} className="tx-track" aria-label="Nick Lennon — a portrait rendered as live text">
         <div ref={stageRef} className="tx-stage">
           <canvas ref={canvasRef} className="tx-canvas" aria-hidden="true" />
 
           <header className="tx-top">
-            <span>Signal/Flora</span>
-            <span className="tx-top__c">Transmission <em>№ 004</em></span>
+            <button type="button" className="tx-top__btn" onClick={toProjects}>
+              <span className="tx-top__wide">Featured </span>projects <span aria-hidden="true">↓</span>
+            </button>
+            {/* placeholder contact links: replace the addresses below */}
+            <nav className="tx-top__c" aria-label="Contact">
+              <a href="mailto:you@example.com">Email</a>
+              <a href="https://github.com/your-handle" target="_blank" rel="noreferrer">GitHub</a>
+              <a href="https://www.linkedin.com/in/your-handle" target="_blank" rel="noreferrer">LinkedIn</a>
+            </nav>
             <span className="tx-top__r">
               <i className="tx-dot" aria-hidden="true" /> Live · <span ref={statRef}>—</span>
             </span>
@@ -293,54 +302,58 @@ export default function TransmissionHero() {
 
           <pre ref={logRef} className="tx-log" aria-hidden="true" />
 
-          <h1 className="tx-head">
-            <span className="ln"><span className="li">Every flower</span></span>
-            <span className="ln"><span className="li"><em>is a signal.</em></span></span>
-          </h1>
-
-          <div className="tx-aside">
-            <p className="tx-aside__in">
-              A portrait, rendered as text, live, sixty times a second.{' '}
-              {status === 'failed'
-                ? 'This browser can’t run WebGL, so the signal is off air.'
-                : isTouch
-                  ? 'Touch and hold to decode. Drag to sway it. Tap to pulse.'
-                  : 'Move to decode. Drag to sway it. Click to pulse.'}
-            </p>
-          </div>
-
           <div className="tx-hint" aria-hidden="true">
             <span className="tx-hint__in">Scroll to tune in</span>
           </div>
 
-          {/* always mounted so the scroll timeline can target it; hidden by CSS until WebGL is ready */}
-          <div className="tx-dock" role="radiogroup" aria-label="Glyph set" hidden={status !== 'ready'}>
-            {SETS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={glyphs === s}
-                className={glyphs === s ? 'is-active' : ''}
-                onClick={() => setGlyphs(s)}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
+          {/* Hero & bio: placeholder copy, 150–300 words */}
+          <article className="tx-bio">
+            <p className="tx-kicker">Hello, I’m</p>
+            <h1 className="tx-bio__name">Nick Lennon</h1>
+            <p className="tx-bio__tag">[One-line tagline: e.g. Computer science student building thoughtful software.]</p>
+            <div className="tx-bio__body">
+              <p>
+                [Who you are. A sentence or two on where you study, what year you’re in, and what draws you to
+                engineering. Mention the Cornell Selander Center engineering leadership program here if it fits.]
+              </p>
+              <p>
+                [Your CS background. The languages, systems and areas you work in most, one or two projects or
+                experiences you’re proudest of, and what you learned building them.]
+              </p>
+              <p>
+                [Roles you’re targeting. The kinds of teams and positions you want next, for example software
+                engineering internships, full-stack or systems roles, and the problems you’d like to work on.]
+              </p>
+              <p>
+                [A bit of personality. What you do away from the keyboard, what you’re curious about lately, or a
+                small detail people remember you by.]
+              </p>
+            </div>
+          </article>
 
-          <div className="tx-final">
-            <p className="tx-final__kicker">Signal decoded · 100%</p>
-            <h2 className="tx-final__title">Decoded.</h2>
-            <p className="tx-final__body">What you saw as text was always a portrait.</p>
-            <button type="button" className="tx-final__btn" onClick={replay}>
-              Replay transmission <span aria-hidden="true">↑</span>
+          <aside className="tx-resume" aria-label="Resume">
+            <p className="tx-kicker">Resume / CV</p>
+            <h2 className="tx-resume__title">Resume</h2>
+            <p className="tx-resume__meta">PDF · placeholder · updated [Month Year]</p>
+            <a className="tx-resume__preview" href="./resume.pdf" target="_blank" rel="noreferrer" aria-label="View resume PDF">
+              <span className="tx-resume__sheet" aria-hidden="true">
+                <i /><i /><i /><i /><i /><i /><i />
+              </span>
+            </a>
+            <div className="tx-resume__actions">
+              <a className="tx-btn tx-btn--solid" href="./resume.pdf" target="_blank" rel="noreferrer">View PDF</a>
+              <a className="tx-btn" href="./resume.pdf" download="Nick-Lennon-Resume.pdf">Download</a>
+            </div>
+            <button type="button" className="tx-resume__replay" onClick={replay}>
+              Replay <span aria-hidden="true">↑</span>
             </button>
-          </div>
+          </aside>
 
           {status === 'loading' && <div className="tx-loader" role="status">Tuning in…</div>}
         </div>
       </section>
+
+      <FeaturedProjects />
     </main>
   )
 }
