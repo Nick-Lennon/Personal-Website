@@ -14,6 +14,18 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t)
 }
 
+/** Engine state for scroll progress p (0..1): the grid tightens, then goes finer still and black and white. */
+const storyState = (p: number) => {
+  const mobile = window.innerWidth < 700
+  const decode = smooth(0.66, 0.93, p)
+  return {
+    cell: (mobile ? 15 : 20) - smooth(0, 0.34, p) * (mobile ? 7 : 11) - decode * (mobile ? 3.5 : 4.5),
+    bloom: 0.3 + 0.7 * smooth(0.12, 0.58, p),
+    pitch: 0.28 + 0.9 * smooth(0.3, 0.72, p),
+    decode,
+  }
+}
+
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -96,7 +108,7 @@ export default function TransmissionHero() {
     engineRef.current?.setStatic(reduced)
   }, [reduced, status])
 
-  /* ---------------------------------------------- pointer: lens, drag, pulse */
+  /* ---------------------------------------------- pointer: drag, pulse */
   useEffect(() => {
     const stage = stageRef.current
     if (!stage || status !== 'ready') return
@@ -118,26 +130,22 @@ export default function TransmissionHero() {
         down.y = p.y
         eng.nudgeYaw(dx * 0.008)
       }
-      const active = e.pointerType === 'mouse' ? !isUi(e) : !!down
-      eng.setPointer(p.x, p.y, active)
+      eng.setPointer(p.x, p.y)
     }
     const press = (e: PointerEvent) => {
       if (isUi(e)) return
       const p = local(e)
       down = { x: p.x, y: p.y, moved: 0 }
-      engineRef.current?.setPointer(p.x, p.y, true)
+      engineRef.current?.setPointer(p.x, p.y)
     }
     const release = (e: PointerEvent) => {
       if (!down) return
       const p = local(e)
       if (down.moved < 8) engineRef.current?.pulseAt(p.x, p.y) // a click, not a drag
       down = null
-      if (e.pointerType !== 'mouse') engineRef.current?.setPointer(p.x, p.y, false)
     }
-    const leave = (e: PointerEvent) => {
+    const leave = () => {
       down = null
-      const p = local(e)
-      engineRef.current?.setPointer(p.x, p.y, false) // lens closes where the pointer left
     }
     stage.addEventListener('pointermove', move)
     stage.addEventListener('pointerdown', press)
@@ -183,14 +191,7 @@ export default function TransmissionHero() {
       const story = { p: 0 }
       const apply = (p: number) => {
         progressRef.current = p
-        const mobile = window.innerWidth < 700
-        const res = smooth(0, 0.34, p)
-        engineRef.current?.setState({
-          cell: (mobile ? 15 : 20) - res * (mobile ? 7 : 11),
-          bloom: 0.3 + 0.7 * smooth(0.12, 0.58, p),
-          pitch: 0.28 + 0.9 * smooth(0.3, 0.72, p),
-          decode: smooth(0.66, 0.93, p),
-        })
+        engineRef.current?.setState(storyState(p))
       }
       const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
       tl.to(story, { p: 1, duration: 0.8, onUpdate: () => apply(story.p) }, 0)
@@ -198,7 +199,7 @@ export default function TransmissionHero() {
         .fromTo('.tx-bio', { opacity: 0, y: 40, pointerEvents: 'none' }, { opacity: 1, y: 0, pointerEvents: 'auto', duration: 0.08 }, 0.11)
         .to('.tx-log', { opacity: 0, duration: 0.06 }, 0.48)
         .fromTo('.tx-resume', { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.72)
-        .to({}, { duration: 0.2 }, 0.8) // hold on the decoded portrait and resume before the projects section
+        .to({}, { duration: 0.2 }, 0.8) // hold on the fine binary portrait and resume before the projects section
       // on narrow screens the bio and the resume sidebar would stack on top of each other
       if (window.innerWidth < 700) tl.to('.tx-bio', { opacity: 0, y: -24, pointerEvents: 'none', duration: 0.05 }, 0.66)
 
@@ -228,14 +229,7 @@ export default function TransmissionHero() {
   useEffect(() => {
     if (status !== 'ready') return
     stRef.current?.update()
-    const p = progressRef.current
-    const mobile = window.innerWidth < 700
-    engineRef.current?.setState({
-      cell: (mobile ? 15 : 20) - smooth(0, 0.34, p) * (mobile ? 7 : 11),
-      bloom: 0.3 + 0.7 * smooth(0.12, 0.58, p),
-      pitch: 0.28 + 0.9 * smooth(0.3, 0.72, p),
-      decode: smooth(0.66, 0.93, p),
-    })
+    engineRef.current?.setState(storyState(progressRef.current))
   }, [status])
 
   /* ------------------------------------ live log: real numbers from the engine */
@@ -257,7 +251,7 @@ export default function TransmissionHero() {
             ? `> t+${secs}  yaw ${yaw.toFixed(0).padStart(3, '0')}°  pitch ${((s.pitch * 180) / Math.PI).toFixed(0)}°`
             : pick === 2
               ? `> t+${secs}  march ${(eng.stats.scale * 100).toFixed(0)}%  ${eng.stats.fps} fps`
-              : `> t+${secs}  decode ${(s.decode * 100).toFixed(0).padStart(3, '0')}%  lens ${s.lensR ? 'open' : 'idle'}`
+              : `> t+${secs}  decode ${(s.decode * 100).toFixed(0).padStart(3, '0')}%  mono`
       lines.push(line)
       if (lines.length > 14) lines.shift()
       if (logRef.current) logRef.current.textContent = lines.join('\n')
