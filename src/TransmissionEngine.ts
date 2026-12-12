@@ -6,8 +6,9 @@ import portraitUrl from './assets/portrait.webp'
  *  pass 1 — the portrait photo, framed by scroll, swayed by drag and rippled by clicks,
  *           rendered into a lower-resolution target (adaptive: drops resolution if frames get slow).
  *  pass 2 — the scene is re-drawn as a grid of monospace glyphs sampled from a runtime
- *           glyph atlas. A circular "decoder lens" around the pointer shows the true render
- *           with chromatic aberration; a click sends a scrambling shockwave through the grid.
+ *           glyph atlas; a click sends a scrambling shockwave through the grid. As `decode`
+ *           rises the grid gets finer and drains to pure black and white, so the portrait
+ *           sharpens but never leaves binary.
  */
 
 export const GLYPH_SETS = {
@@ -30,6 +31,7 @@ uniform float uBloom;
 uniform float uYaw;
 uniform float uPitch;
 uniform float uPulse;
+uniform float uMono;
 varying vec2 vUv;
 
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -79,7 +81,7 @@ void main() {
   // bloom reads as exposure: the signal starts faint and comes up as you scroll
   vec3 tone = clamp((img.rgb - 0.42) * mix(1.4, 1.05, uBloom) + 0.42, 0.0, 1.0) * mix(0.78, 1.04, uBloom);
   col = mix(col, tone, img.a);
-  col += rim * vec3(0.84, 0.94, 0.42) * 0.55;
+  col += rim * vec3(0.84, 0.94, 0.42) * 0.55 * (1.0 - uMono);
 
   col += (hash21(frag + fract(uTime)) - 0.5) * 0.015;
   gl_FragColor = vec4(col, 1.0);
@@ -93,15 +95,13 @@ uniform vec2 uRes;
 uniform float uGlyphs;
 uniform float uCell;
 uniform vec2 uPointer;
-uniform float uGlowR;
-uniform vec2 uLensC;
-uniform float uLensR;
 uniform float uRing;
 uniform float uRingAmp;
 uniform float uTime;
 uniform float uFlicker;
 uniform vec3 uInk;
 uniform vec3 uAccent;
+uniform float uMono;
 varying vec2 vUv;
 
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -115,41 +115,28 @@ void main() {
 
   vec3 sc = texture2D(uScene, center / uRes).rgb;
   float lum = dot(sc, vec3(0.299, 0.587, 0.114));
-  lum = smoothstep(0.05, 0.95, lum);
+  // contrast tightens as the portrait resolves, so the fine grid reads as a photo in 0s and 1s
+  lum = smoothstep(mix(0.05, 0.08, uMono), mix(0.95, 0.8, uMono), lum);
+  lum = pow(lum, mix(1.0, 0.72, uMono));                    // lift the midtones so the face reads at the fine grid
 
   float dp = length(center - uPointer);
-  float glow = uGlowR > 0.0 ? smoothstep(uGlowR * 2.2, uGlowR * 0.6, dp) : 0.0;
   float ring = exp(-pow((dp - uRing) / (uCell * 4.0), 2.0)) * uRingAmp;
 
   float tick = floor(uTime * 14.0);
   float h = hash21(cell + tick * 0.37);
   float scramble = step(1.0 - clamp(ring * 0.95 + uFlicker * lum * 0.08, 0.0, 1.0), h);
 
-  float idx = floor(clamp(lum + glow * 0.1, 0.0, 1.0) * (uGlyphs - 1.0) + 0.5);
+  float idx = floor(clamp(lum, 0.0, 1.0) * (uGlyphs - 1.0) + 0.5);
   float rnd = 1.0 + floor(hash21(cell * 1.7 + tick) * (uGlyphs - 1.0));
   idx = mix(idx, rnd, scramble);
 
   vec2 auv = vec2((idx + local.x) / uGlyphs, local.y);
   float g = texture2D(uAtlas, auv).r;
-  float heat = clamp(glow * 0.75 + ring * 1.2 + scramble * 0.6, 0.0, 1.0);
+  float heat = clamp(ring * 1.2 + scramble * 0.6, 0.0, 1.0) * (1.0 - uMono);
   vec3 tint = mix(uInk, uAccent, heat);
   tint = mix(tint, sc * 1.25, 0.18);                       // keep a trace of the real colour
-  vec3 col = tint * g * (0.28 + lum * 0.95 + glow * 0.25);
-
-  // decoder lens: the true render, with chromatic aberration near the rim
-  vec2 lv = frag - uLensC;
-  float ld = length(lv);
-  if (uLensR > 0.5) {
-    float inside = 1.0 - smoothstep(uLensR - 1.5, uLensR + 1.5, ld);
-    vec2 dir = lv / max(ld, 1e-3);
-    float edge = smoothstep(uLensR * 0.55, uLensR, ld);
-    vec2 uv = frag / uRes;
-    vec2 off = dir * edge * 6.0 / uRes;
-    vec3 real = vec3(texture2D(uScene, uv - off).r, texture2D(uScene, uv).g, texture2D(uScene, uv + off).b);
-    col = mix(col, real, inside);
-    float rim = smoothstep(1.6, 0.0, abs(ld - uLensR));
-    col += uAccent * rim * 0.7;
-  }
+  tint = mix(tint, vec3(1.0), uMono);                      // ...until it drains to pure white on black
+  vec3 col = tint * g * (0.28 + lum * 0.95) * mix(1.0, 1.2, uMono);
 
   // CRT whisper: faint scanlines + vignette
   col *= 0.94 + 0.06 * sin(frag.y * 1.6);
@@ -190,10 +177,9 @@ export class TransmissionEngine {
     yaw: 0.6,
     pitch: 0.28,
     cell: 16, // CSS px
-    lensR: 0, // target lens radius (CSS px)
-    decode: 0, // 0..1 lens grows to fill the screen
+    decode: 0, // 0..1 finer grid, drained to black and white
   }
-  private pointer = { x: -9999, y: -9999, sx: -9999, sy: -9999, r: 0 }
+  private pointer = { x: -9999, y: -9999, sx: -9999, sy: -9999 }
   private ring = { r: 0, amp: 0 }
   private pulse = 0
   private autoYaw = 0
@@ -221,6 +207,7 @@ export class TransmissionEngine {
         uPhoto: { value: null },
         uPhotoSize: { value: new THREE.Vector2(1, 1) },
         uPhotoReady: { value: 0 },
+        uMono: { value: 0 },
       },
       depthTest: false,
       depthWrite: false,
@@ -235,15 +222,13 @@ export class TransmissionEngine {
         uGlyphs: { value: 1 },
         uCell: { value: 16 },
         uPointer: { value: new THREE.Vector2(-9999, -9999) },
-        uGlowR: { value: 0 },
-        uLensC: { value: new THREE.Vector2() },
-        uLensR: { value: 0 },
         uRing: { value: 0 },
         uRingAmp: { value: 0 },
         uTime: { value: 0 },
         uFlicker: { value: 1 },
         uInk: { value: new THREE.Vector3(0.91, 0.9, 0.84) },
         uAccent: { value: new THREE.Vector3(0.84, 0.94, 0.42) },
+        uMono: { value: 0 },
       },
       depthTest: false,
       depthWrite: false,
@@ -319,14 +304,13 @@ export class TransmissionEngine {
     this.dirty = true
   }
 
-  setPointer(x: number, y: number, active: boolean) {
+  setPointer(x: number, y: number) {
     this.pointer.x = x
     this.pointer.y = y
     if (this.pointer.sx < -999) {
       this.pointer.sx = x
       this.pointer.sy = y
     }
-    this.state.lensR = active ? (this.w < 700 ? 88 : 128) : 0
     this.dirty = true
   }
 
@@ -372,7 +356,6 @@ export class TransmissionEngine {
     const p = this.pointer
     p.sx += (p.x - p.sx) * ease
     p.sy += (p.y - p.sy) * ease
-    p.r += (this.state.lensR - p.r) * (this.staticMode ? 1 : 1 - Math.pow(0.02, dt))
     if (!this.staticMode) this.autoYaw += dt * 0.12
     this.ring.r += dt * Math.max(this.w, this.h) * 0.55
     this.ring.amp *= Math.pow(0.3, dt)
@@ -386,23 +369,15 @@ export class TransmissionEngine {
     s.uPulse.value = this.pulse
 
     const d = this.dpr
-    const decode = this.state.decode
-    const diag = Math.hypot(this.w, this.h)
-    const cx = p.sx < -999 ? this.w / 2 : p.sx
-    const cy = p.sy < -999 ? this.h / 2 : p.sy
-    const lensX = cx + (this.w / 2 - cx) * decode
-    const lensY = cy + (this.h / 2 - cy) * decode
-    const lensR = p.r + (diag * 0.6 - p.r) * decode
+    s.uMono.value = this.state.decode
 
     const a = this.asciiMat.uniforms
     a.uTime.value = this.staticMode ? 0 : t
     a.uCell.value = this.state.cell * d
     a.uPointer.value.set(p.sx * d, (this.h - p.sy) * d)
-    a.uGlowR.value = p.r * d
-    a.uLensC.value.set(lensX * d, (this.h - lensY) * d)
-    a.uLensR.value = lensR * d
     a.uRing.value = this.ring.r * d
     a.uRingAmp.value = this.ring.amp
+    a.uMono.value = this.state.decode
     this.stats.cell = this.state.cell
 
     this.quad.material = this.sceneMat
@@ -416,7 +391,7 @@ export class TransmissionEngine {
 
   private loop = (now: number) => {
     if (!this.running) return
-    const settling = Math.abs(this.pointer.r - this.state.lensR) > 0.5 || this.ring.amp > 0.01
+    const settling = this.ring.amp > 0.01
     if (!this.staticMode || this.dirty || settling) this.frame(now)
     else this.last = now
     this.raf = requestAnimationFrame(this.loop)
