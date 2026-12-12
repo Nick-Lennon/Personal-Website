@@ -209,3 +209,14 @@
   .tx-top__c { justify-self: start; }
   .tx-log { top: 104px; }
 }
+
+/* single statement */
+.lp-knot:empty { width: 14px; height: 14px; left: calc(var(--lp-gut) / 2 - 7px); top: calc(clamp(80px, 12vw, 160px) + 14px); background: var(--lp-red); box-shadow: 0 0 14px var(--lp-red); }
+.lp-statement { max-width: 860px; margin: 0; font-family: var(--tx-serif); font-size: clamp(24px, 2.5vw, 36px); line-height: 1.28; letter-spacing: -0.005em; color: var(--tx-ink); }
+.lp-statement mark { background: none; color: var(--lp-red); font-style: italic; }
+.lp-sec--last .lp-home { margin-top: clamp(40px, 5vw, 64px); }
+@media (max-width: 760px) {
+  .lp-bar { grid-template-columns: auto 1fr auto; }
+  .lp-knot:empty { left: 12px; width: 12px; height: 12px; }
+}
+.lp-hero__title + .lp-hero__by { margin-top: 36px; }
