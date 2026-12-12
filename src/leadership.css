@@ -1,4 +1,4 @@
-/* ENGRG 3900 — leadership journey page */
+/* ENGRG 3900 : leadership journey page */
 :root { --lp-red: #ff5b4a; --lp-gut: clamp(56px, 9vw, 140px); }
 
 .tx-top__l { justify-self: start; display: flex; gap: 8px; }

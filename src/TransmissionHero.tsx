@@ -281,7 +281,7 @@ export default function TransmissionHero() {
 
   return (
     <main className="tx-root" data-status={status}>
-      <section ref={trackRef} className="tx-track" aria-label="Nick Lennon — a portrait rendered as live text">
+      <section ref={trackRef} className="tx-track" aria-label="Nick Lennon, a portrait rendered as live text">
         <div ref={stageRef} className="tx-stage">
           <canvas ref={canvasRef} className="tx-canvas" aria-hidden="true" />
 

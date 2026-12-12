@@ -137,9 +137,9 @@ const NAV = [
 ] as const
 
 const ANGLES = [
-  { k: 'CliftonStrengths', q: 'described me mostly as a student.' },
-  { k: 'Reflected Best Self', q: 'described someone who makes others feel safe.' },
-  { k: 'Positive Intelligence', q: 'described the voices in my head that get in the way of both.' },
+  { k: 'CliftonStrengths', q: 'Mostly a student.' },
+  { k: 'Reflected Best Self', q: 'Someone who makes people feel safe.' },
+  { k: 'Positive Intelligence', q: 'The voices in my head that get in the way of both.' },
 ]
 
 const DOMAINS = [
@@ -153,52 +153,52 @@ const STORIES = [
   {
     n: '01',
     title: 'The bird',
-    body: 'A wild bird got stuck inside our house. I remember thinking about how confused and scared I would be if I was the bird, and I tried my best to convey that I was only trying to help it. It stepped onto my finger and I carried it outside.',
+    body: 'A wild bird got stuck in our house. I pictured how scared I’d be in its place, and it ended up stepping onto my finger so I could carry it outside.',
   },
   {
     n: '02',
     title: 'The dinner table',
-    body: 'My girlfriend’s usually closed-off parents warmed up and both told personal stories she had never heard. I really wanted to get to know them early in our relationship, and offered vulnerability first.',
+    body: 'My girlfriend’s usually reserved parents told me stories she’d never heard. I just went first and shared something vulnerable.',
   },
   {
     n: '03',
     title: 'The mariachi band',
-    body: 'As a toddler my love of live music was so visible that a mariachi band saw me from across a plaza and came over just to play for me. Who doesn’t like to be appreciated?',
+    body: 'As a toddler I loved live music so obviously that a mariachi band crossed a plaza just to play for me. Who doesn’t like to be appreciated!',
   },
 ]
 
 const THEMES = [
   {
     k: 'Attention, pointed at people',
-    q: 'My intellection isn’t only aimed at abstract ideas. At my best, I point that same deep, patient thinking at people, and they seem to be able to feel it.',
+    q: 'The same deep thinking I use on ideas, pointed at people. They can feel it.',
   },
   {
     k: 'Curiosity',
-    q: 'Learner is my top strength. I collect ideas and physical manifestations of those ideas (my lovely books). Knowing more gives me something in common with strangers.',
+    q: 'Knowing a little about everything gives me something in common with strangers. Also, I have a lot of books.',
   },
   {
     k: 'Steadiness',
-    q: 'Persistence isn’t only about finishing projects. It means not abandoning people or difficult interpersonal issues.',
+    q: 'Not giving up on projects, and not giving up on people either.',
   },
 ]
 
 // each strength, at its best and overextended into a saboteur
 const FLIPS = [
   {
-    best: { k: 'Alertness', q: 'Lets me realize early when something is wrong.' },
-    rails: { k: 'Hyper-Vigilant', q: 'Constant scanning for what might possibly go wrong.' },
+    best: { k: 'Alertness', q: 'I notice early when something’s off.' },
+    rails: { k: 'Hyper-Vigilant', q: 'I’m always scanning for what could go wrong.' },
   },
   {
-    best: { k: 'Care', q: 'Puts my loved ones at ease.' },
-    rails: { k: 'Pleaser', q: 'Needing everyone to be happy with me, even if it costs me saying what I think.' },
+    best: { k: 'Care', q: 'I put the people I love at ease.' },
+    rails: { k: 'Pleaser', q: 'I need everyone happy with me, even if it means not saying what I think.' },
   },
   {
-    best: { k: 'Achiever', q: 'Always pushes me to do my best and find innovative ways to do better than anyone before me.' },
-    rails: { k: 'Hyper-Achiever', q: 'My internal saboteurs can easily hijack this by tying my sense of worth to my output.' },
+    best: { k: 'Achiever', q: 'I push to do better than anyone has before.' },
+    rails: { k: 'Hyper-Achiever', q: 'My worth gets tied to my output.' },
   },
   {
-    best: { k: 'Intellection', q: 'Deep, patient thinking, pointed at ideas and at people.' },
-    rails: { k: 'Hyper-Rational', q: 'I treat feelings like problems to be solved and can come across as distant.' },
+    best: { k: 'Intellection', q: 'I think deeply and patiently, about ideas and about people.' },
+    rails: { k: 'Hyper-Rational', q: 'I treat feelings like problems to solve and come off distant.' },
   },
 ]
 
@@ -327,9 +327,8 @@ export default function Leadership() {
             <em>taken from different angles.</em>
           </h1>
           <p className="lp-hero__lede">
-            Over a semester of assessments, feedback and reflection, I expected to meet several slightly different
-            people. Instead I kept finding the same one. This is where I stand in my leadership journey, in my own
-            words.
+            I spent a semester taking assessments and asking people what I’m like at my best. I expected a few
+            different versions of me. I kept getting the same one.
           </p>
           <p className="lp-hero__by">Nick Lennon</p>
         </div>
@@ -351,15 +350,14 @@ export default function Leadership() {
               {ANGLES.map((a) => (
                 <li key={a.k}>
                   <span className="lp-angles__k">{a.k}</span>
-                  <span className="lp-angles__q">“…{a.q}”</span>
+                  <span className="lp-angles__q">{a.q}</span>
                 </li>
               ))}
             </ul>
             <blockquote className="lp-quote lp-reveal">
               <p>
-                Read side by side, they feel less like disparate portraits and more like one picture taken from
-                different angles. The red thread running through all of them is attention. I pay close, patient
-                attention to ideas, to my work, and, especially when I am at my best, to <mark>people</mark>.
+                The red thread through all of it is attention. I pay close, patient attention to ideas, to my work,
+                and at my best, to <mark>people</mark>.
               </p>
             </blockquote>
           </div>
@@ -372,8 +370,7 @@ export default function Leadership() {
             <p className="tx-kicker">CliftonStrengths · top five</p>
             <Decode as="h2" className="lp-h2" text="A student of the world" />
             <p className="lp-p lp-reveal">
-              Gallup says my strongest themes lie in strategic thinking and executing: I am an Achiever with
-              Discipline, as well as a Learner who values Input and Intellection. Learner sits at the top.
+              My top five are Learner, Input, Intellection, Achiever and Discipline. Learner is number one.
             </p>
             <div className="lp-domains lp-reveal" role="list">
               {DOMAINS.map((dm) => (
@@ -387,35 +384,30 @@ export default function Leadership() {
               ))}
             </div>
             <p className="lp-aside lp-reveal">
-              The biggest surprise: literally none of my top five falls in the relationship building domain. Yet every
-              single story in my best-self feedback was about connection.
+              Zero relationship building strengths. And yet every story people told about me at my best was about
+              connection.
             </p>
 
             <div className="lp-stats lp-reveal">
               <div className="lp-stat">
                 <span className="lp-stat__v">Top 10</span>
                 <span className="lp-stat__l">
-                  global placements on popular Beat Saber songs, a VR rhythm game with over 10 million players, at
-                  the hardest difficulty, 2× speed, with invisible notes
+                  on the global Beat Saber leaderboards for some popular songs. Hardest difficulty, 2x speed, invisible
+                  notes.
                 </span>
                 <span className="lp-stat__tag">Achiever</span>
               </div>
               <div className="lp-stat">
                 <span className="lp-stat__v">20 pages</span>
                 <span className="lp-stat__l">
-                  of a book every night before bed adds up to almost 30 books a year, without ever carving time out of
-                  my day
+                  of a book before bed every night. That’s almost 30 books a year.
                 </span>
                 <span className="lp-stat__tag">Discipline</span>
               </div>
             </div>
             <p className="lp-p lp-reveal">
-              I always thought of my discipline as bordering on “lazy,” because my routines are so ingrained that I
-              daydream through them. Reflecting on it, I realize it is about control, but not in the usual way:{' '}
-              <em>
-                I want to relinquish myself and let my mind wander without worrying about wasting time, so I frontload
-                the effort by planning an optimal schedule and never thinking about it again.
-              </em>
+              I used to think my routines were kind of lazy, since I daydream through them.{' '}
+              <em>Really I just plan once, up front, so my mind is free to wander.</em>
             </p>
           </div>
         </section>
@@ -424,12 +416,11 @@ export default function Leadership() {
         <section id="best-self" className="lp-sec">
           <span className="lp-knot" aria-hidden="true">03</span>
           <div className="lp-sec__in">
-            <p className="tx-kicker">Reflected Best Self · feedback from family &amp; friends</p>
+            <p className="tx-kicker">Reflected Best Self</p>
             <Decode as="h2" className="lp-h2" text="Others saw it first" />
             <p className="lp-p lp-reveal">
-              I couldn’t predict what the people closest to me would say. I struggle to see myself as a kind person,
-              and it feels a little strange when others describe me that way. But almost every story they told was
-              about me making someone feel invited, comfortable and safe.
+              I have a hard time calling myself kind, so this part surprised me. Almost every story was about me making
+              someone feel safe.
             </p>
             <ol className="lp-stories">
               {STORIES.map((s) => (
@@ -441,21 +432,16 @@ export default function Leadership() {
               ))}
             </ol>
             <p className="lp-aside lp-reveal">
-              I would have never come to this conclusion without outside help: I am at my best when I drop all
-              pretense and try my best to build a connection.
+              I’m at my best when I drop the pretense and just try to connect. I wouldn’t have figured that out on my
+              own.
             </p>
 
             <figure className="lp-portrait lp-reveal">
               <p className="tx-kicker">My best-self portrait</p>
               <blockquote>
                 <p>At my best, I am the person who makes others feel welcome.</p>
-                <p>
-                  I am the person that someone could come to with a problem or worry that they feel like they could
-                  never share, knowing that I would never abuse the trust they put in me.
-                </p>
-                <p>At my best, I am a person without grudges, judgement, or hate in my heart.</p>
-                <p>I go the extra mile for people I know and complete strangers alike.</p>
-                <p>My best self would never run away from a difficult situation just to make his life easier.</p>
+                <p>You could bring me something you’ve never told anyone, and I’d never abuse that trust.</p>
+                <p>I don’t run away from hard situations just to make my life easier.</p>
               </blockquote>
             </figure>
 
@@ -478,10 +464,8 @@ export default function Leadership() {
             <p className="tx-kicker">Positive Intelligence · inner critic</p>
             <Decode as="h2" className="lp-h2" text="Off the rails" />
             <p className="lp-p lp-reveal">
-              My saboteurs were hard to recognize as harmful, because they are just the overextended versions of what
-              people value most in me. They disguise themselves as protection mechanisms or positive drives, and they
-              are very good at making themselves feel necessary, so I call them, on the whole, the{' '}
-              <strong>Linchpin</strong>, or LP for short.
+              My saboteurs are just my best traits turned up too high, which is why they’re hard to spot. They’re great
+              at convincing me they’re necessary, so I call the whole crew the <strong>Linchpin</strong>, or LP.
             </p>
 
             <div className="lp-switch lp-reveal">
@@ -525,9 +509,8 @@ export default function Leadership() {
                 <span>Too much</span>
               </div>
               <p className="lp-gauge__q">
-                “The common thread connecting when my strengths shine versus cause me dysfunction is the degree to
-                which I am applying them. The sweet spot is right in the middle, where my strengths work
-                synergistically and no single one overpowers the rest.”
+                Too much of a good thing turns bad. Too little does too. The sweet spot is in the middle, where no
+                single strength takes over.
               </p>
             </div>
 
@@ -535,35 +518,31 @@ export default function Leadership() {
               <div className="lp-card lp-reveal">
                 <span className="lp-flip__k">When LP gets loud</span>
                 <p>
-                  As a lifelong competitive runner, there has never been a race where I didn’t hear an irritating voice
-                  in my head while staring at the person just in front of me. So I decided it would be easier to train
-                  to the point I would never look at the back of another person’s head during a race.
+                  I’ve run competitively my whole life, and LP shows up every race when I’m staring at the back of
+                  someone’s head. My fix was to train until there was nobody in front of me.
                 </p>
                 <p>
-                  During Covid lockdown I replayed one six-minute Beat Saber song for fifteen hours straight until I
-                  had a perfect run, then got sick for four days. I always thought this was my superpower. In reality
-                  it was the basement I reached by overapplying my desire to achieve.
+                  In lockdown I replayed one six-minute song for 15 hours straight to get a perfect run, then was sick
+                  for four days. I used to think that was my superpower. It wasn’t.
                 </p>
               </div>
               <div className="lp-card lp-card--warn lp-reveal">
                 <span className="lp-flip__k">My warning sign</span>
                 <p className="lp-card__big">Two skipped meals.</p>
                 <p>
-                  If I ever skip two or more meals while working on something competitive, be it a game, sport or
-                  hackathon, I have left the realm of productivity and entered the realm of obsession.
+                  If I skip two meals for a game, a race or a hackathon, I’ve gone from productive to obsessed.
                 </p>
                 <span className="lp-flip__k">How I get back</span>
                 <ul className="lp-resets">
-                  <li>Time with friends &amp; loved ones</li>
+                  <li>Friends &amp; family</li>
                   <li>Regular breaks</li>
-                  <li>Time in nature</li>
+                  <li>Getting outside</li>
                 </ul>
               </div>
             </div>
 
             <Placeholder title="My inner champion">
-              The PQ work above covers my saboteurs. Add what I learned about my Sage / inner champion: which
-              powers I lean on, and a moment I used them to quiet LP.
+              My Sage, the powers I lean on, and a time they quieted LP.
             </Placeholder>
           </div>
         </section>
@@ -579,18 +558,15 @@ export default function Leadership() {
                 <span className="lp-flip__k">Core value</span>
                 <h3>Peace</h3>
                 <p>
-                  Achiever is the strength I identify with most, in spite of it being a source of incongruence and
-                  conflict with my core value of peace.
+                  Funny enough, Achiever is the strength I relate to most, and it clashes with my core value of peace.
                 </p>
               </div>
               <Placeholder title="My other core values">
-                List the rest of my core values from the values exercise, with a line on what each one looks like in
-                practice.
+                The rest of my values, one line each.
               </Placeholder>
             </div>
             <Placeholder title="Personality typing">
-              Add my type from the class assessment (for example Myers-Briggs, Enneagram or DISC), what it says about
-              how I lead, and where it did or didn’t fit me.
+              My type, and where it fits me or doesn’t.
             </Placeholder>
           </div>
         </section>
@@ -604,19 +580,19 @@ export default function Leadership() {
             <div className="lp-card lp-reveal">
               <span className="lp-flip__k">What I brought into coaching</span>
               <p className="lp-card__big">
-                Notice when I am letting my strengths turn into weaknesses, and become more comfortable acting
-                abrasively when I feel it is needed.
+                Catch my strengths turning into weaknesses, and get okay with being a little abrasive when it’s
+                needed.
               </p>
             </div>
             <div className="lp-grid2">
               <Placeholder title="Discoveries from coaching">
-                What came out of my coaching sessions: a reframe, an experiment I tried, or a habit I’m building.
+                What actually changed after coaching.
               </Placeholder>
               <Placeholder title="Feedback from my Quest team">
-                What my Quest teammates said about working with me, and what I’m doing with it.
+                What my teammates said about working with me.
               </Placeholder>
               <Placeholder title="Collaboration tools & experiences">
-                The collaboration tools from class that stuck with me, and a team moment where I used one.
+                The tools that stuck, and when I used one.
               </Placeholder>
             </div>
           </div>
@@ -630,13 +606,12 @@ export default function Leadership() {
             <Decode as="h2" className="lp-h2" text="Who I choose to be" />
             <blockquote className="lp-quote lp-quote--big lp-reveal">
               <p>
-                A goal of mine is to one day be able to feel comfortable being 100% authentic, and actually be excited
-                to share that with the world and other people (maybe even strangers).
+                One day I want to be comfortable being 100% myself, and actually excited to share that with people
+                (maybe even strangers).
               </p>
             </blockquote>
             <p className="lp-p lp-reveal">
-              These exercises have helped me a lot in determining what I would like to become, and who I will choose
-              to be, both as a leader and as a human.
+              This class helped me figure out who I want to become, as a leader and as a person.
             </p>
             <a className="tx-btn tx-btn--solid lp-home" href="#/">
               Back to the portrait <span aria-hidden="true">↑</span>
