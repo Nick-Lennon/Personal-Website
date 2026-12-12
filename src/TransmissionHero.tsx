@@ -286,9 +286,14 @@ export default function TransmissionHero() {
           <canvas ref={canvasRef} className="tx-canvas" aria-hidden="true" />
 
           <header className="tx-top">
-            <button type="button" className="tx-top__btn" onClick={toProjects}>
-              <span className="tx-top__wide">Featured </span>projects <span aria-hidden="true">↓</span>
-            </button>
+            <div className="tx-top__l">
+              <button type="button" className="tx-top__btn" onClick={toProjects}>
+                <span className="tx-top__wide">Featured </span>projects <span aria-hidden="true">↓</span>
+              </button>
+              <a className="tx-top__btn tx-top__btn--tab" href="#/engrg-3900">
+                ENGRG 3900 <span aria-hidden="true">→</span>
+              </a>
+            </div>
             {/* placeholder contact links: replace the addresses below */}
             <nav className="tx-top__c" aria-label="Contact">
               <a href="mailto:you@example.com">Email</a>

@@ -5,10 +5,11 @@ import '@fontsource/instrument-serif/400-italic.css'
 import '@fontsource-variable/inter'
 import '@fontsource/ibm-plex-mono/500.css'
 import './transmission.css'
-import TransmissionHero from './TransmissionHero'
+import './leadership.css'
+import App from './App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <TransmissionHero />
+    <App />
   </StrictMode>,
 )
